@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env*
+.venv/
+venv/
+__pycache__/
+catboost_info/
+*.ogg
+voice_*.ogg

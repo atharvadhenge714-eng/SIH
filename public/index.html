@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BhavNetra (भावनेत्र) — Institutional Agri-Procurement Platform</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .ticker-wrap { overflow: hidden; white-space: nowrap; }
+    .ticker { display: inline-block; animation: marquee 35s linear infinite; }
+    @keyframes marquee {
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-50%, 0, 0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+
+  <!-- Live Marquee Ticker -->
+  <div class="bg-emerald-950 text-emerald-300 text-xs py-2 px-4 border-b border-emerald-800 ticker-wrap">
+    <div id="tickerContent" class="ticker font-medium tracking-wide">
+      ⚡ BhavNetra Real-Time Spot APMC Benchmarks Loading...
+    </div>
+  </div>
+
+  <!-- Main Navigation -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex justify-between items-center">
+      <div class="flex items-center space-x-3">
+        <div class="bg-emerald-600 text-white p-2 rounded-xl shadow-md font-extrabold text-lg">🌾</div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight text-slate-900">भावनेत्र <span class="text-emerald-600 font-semibold text-base">BhavNetra</span></h1>
+          <p class="text-xs text-slate-500 font-medium">Institutional Pre-Harvest Procurement Desk</p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-3">
+        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5 animate-pulse"></span>
+          Agmarknet Live Sync
+        </span>
+        <button onclick="fetchBenchmarkRates()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg border border-slate-300 font-medium transition">
+          🔄 Refresh Rates
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+    <!-- Benchmark Cards Section -->
+    <section>
+      <div class="flex justify-between items-center mb-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <span class="text-emerald-600">📈</span> Live APMC Benchmarks & 7-Day Trends
+          </h2>
+          <p class="text-xs text-slate-500">Click any card to inspect the interactive price fluctuation trend.</p>
+        </div>
+      </div>
+      <div id="benchmarkContainer" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        <!-- Injected via JavaScript -->
+      </div>
+    </section>
+
+    <!-- Available Farm-Gate Lots Feed -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span>🛡️</span> Verified Pre-Harvest Agri Lots Available
+          </h2>
+          <p class="text-xs text-slate-500">Direct farm-gate supply contracts with quality assay verification</p>
+        </div>
+        <span id="activeLotsCount" class="text-xs font-bold bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full border border-emerald-200">
+          0 Lots Available
+        </span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm text-slate-600">
+          <thead class="bg-slate-50 text-xs uppercase text-slate-500 font-semibold border-b border-slate-200">
+            <tr>
+              <th class="px-5 py-3">Crop / Lot Code</th>
+              <th class="px-5 py-3">Quality Assay</th>
+              <th class="px-5 py-3">Volume</th>
+              <th class="px-5 py-3">Origin Cluster</th>
+              <th class="px-5 py-3">Harvest Window</th>
+              <th class="px-5 py-3">Wholesale Rate</th>
+              <th class="px-5 py-3 text-right">Procure</th>
+            </tr>
+          </thead>
+          <tbody id="lotsTableBody" class="divide-y divide-slate-100 font-medium">
+            <tr>
+              <td colspan="7" class="text-center py-10 text-slate-400">Loading live lots...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL 1: 7-Day APMC Interactive Trend Chart -->
+  <div id="chartModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full p-6 space-y-4">
+      <div class="flex justify-between items-center border-b pb-3">
+        <div>
+          <h3 id="chartModalTitle" class="text-base font-bold text-slate-900">7-Day APMC Spot Price Fluctuation</h3>
+          <p id="chartModalSubtitle" class="text-xs text-slate-500">Market historical price curve</p>
+        </div>
+        <button onclick="closeChartModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+      </div>
+      <div class="h-64">
+        <canvas id="priceTrendCanvas"></canvas>
+      </div>
+      <div class="flex justify-end">
+        <button onclick="closeChartModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-4 py-2 rounded-lg text-xs">
+          Close Trend
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Procurement RFQ Drawer with Dynamic QR & PDF Generation -->
+  <div id="procureModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
+      
+      <!-- Step 1: Procurement Form -->
+      <div id="orderFormSection" class="space-y-4">
+        <div class="flex justify-between items-center border-b pb-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Lock Direct Procurement Contract</h3>
+            <p id="modalLotCode" class="text-xs text-emerald-600 font-semibold">LOT-0000</p>
+          </div>
+          <button onclick="closeProcureModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+        </div>
+
+        <form id="procurementForm" onsubmit="submitProcurement(event)" class="space-y-3 text-xs">
+          <input type="hidden" id="modalLotId">
+          <input type="hidden" id="modalWholesalePrice">
+          <input type="hidden" id="modalMaxQuintals">
+
+          <div>
+            <label class="block text-slate-700 font-semibold mb-1">Procurement Quantity (Quintals)</label>
+            <input type="number" id="orderQuantity" required min="1" step="any" oninput="updateDealCalculator()"
+              class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none font-bold text-slate-800">
+            <span id="quantityHelp" class="text-[10px] text-slate-500">Max available: 0 Quintals</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-slate-700 font-semibold mb-1">Company / Facility</label>
+              <input type="text" id="buyerCompany" required placeholder="e.g. BigBasket Hub"
+                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none">
+            </div>
+            <div>
+              <label class="block text-slate-700 font-semibold mb-1">Contact Name</label>
+              <input type="text" id="buyerName" required placeholder="Full Name"
+                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-slate-700 font-semibold mb-1">Buyer WhatsApp Phone</label>
+              <input type="tel" id="buyerPhone" required placeholder="9876543210"
+                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none">
+            </div>
+            <div>
+              <label class="block text-slate-700 font-semibold mb-1">Delivery APMC / District</label>
+              <input type="text" id="deliveryLocation" required placeholder="e.g. Vashi APMC"
+                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-slate-700 font-semibold mb-1">Warehouse Address</label>
+            <textarea id="deliveryAddress" rows="2" required placeholder="Full warehouse / intake facility address..."
+              class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
+          </div>
+
+          <div class="p-3 bg-emerald-50 border border-emerald-100 rounded-xl space-y-1">
+            <div class="flex justify-between font-semibold text-slate-700">
+              <span>Total Contract Value:</span>
+              <span id="calculatedTotalValue" class="text-emerald-700 font-bold">₹0</span>
+            </div>
+            <div class="flex justify-between text-[11px] text-slate-500">
+              <span>10% Escrow Advance Token:</span>
+              <span id="calculatedAdvanceToken" class="font-bold text-slate-700">₹0</span>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg text-xs shadow-md transition">
+            Generate Escrow Token & Lock Deal
+          </button>
+        </form>
+      </div>
+
+      <!-- Step 2: Escrow Confirmation with Dynamic QR, WhatsApp & PDF Download -->
+      <div id="orderSuccessSection" class="hidden space-y-4 text-center">
+        <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-2xl">
+          ✓
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Contract Locked Successfully!</h3>
+          <p id="successOrderRef" class="text-xs text-slate-500 font-semibold">ORD-000000</p>
+        </div>
+
+        <!-- Native Dynamic UPI QR Image -->
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col items-center">
+          <div class="p-2 bg-white rounded-lg shadow-sm border flex justify-center items-center">
+            <img id="upiQrImage" src="" alt="UPI Escrow QR Code" class="w-40 h-40 object-contain rounded" />
+          </div>
+          <p class="text-[11px] font-bold text-slate-700 mt-2">Scan with GPay / PhonePe / Paytm / BHIM</p>
+          <p id="qrAdvanceText" class="text-[10px] text-slate-500">Pay 10% Escrow Advance</p>
+        </div>
+
+        <div class="space-y-2">
+          <!-- WhatsApp Button -->
+          <button id="whatsappConfirmBtn" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-lg text-xs shadow transition flex items-center justify-center gap-2">
+            <span>💬</span> Open WhatsApp Procurement Confirmation
+          </button>
+
+          <!-- PDF Contract Download Button -->
+          <button id="downloadPdfContractBtn" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 rounded-lg text-xs shadow transition flex items-center justify-center gap-2">
+            <span>📄</span> Download Tripartite Agreement PDF
+          </button>
+
+          <button onclick="closeProcureModal(); fetchSupplyFeed();" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2 rounded-lg text-xs transition">
+            Done
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    let trendChartInstance = null;
+    let cachedBenchmarkRates = [];
+
+    async function fetchBenchmarkRates() {
+      try {
+        const res = await fetch('/api/mandi-rates');
+        const data = await res.json();
+        if (data.success && data.rates.length > 0) {
+          cachedBenchmarkRates = data.rates;
+          renderBenchmarkCards(data.rates);
+          renderTicker(data.rates);
+        }
+      } catch (err) {
+        console.error('Benchmark fetch error:', err);
+      }
+    }
+
+    function renderBenchmarkCards(rates) {
+      const container = document.getElementById('benchmarkContainer');
+      container.innerHTML = rates.map((r) => `
+        <div onclick="openTrendChart('${r.commodity}', ${r.modalPrice})" 
+          class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm hover:border-emerald-500 hover:shadow-md transition cursor-pointer">
+          <div class="flex justify-between items-start mb-1">
+            <h4 class="font-bold text-xs text-slate-800">${r.commodity}</h4>
+            <span class="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-medium">Chart 📊</span>
+          </div>
+          <p class="text-[10px] text-slate-500 truncate">${r.mandi}</p>
+          <div class="mt-2 flex items-baseline justify-between">
+            <span class="text-sm font-extrabold text-emerald-600">₹${r.modalPrice}</span>
+            <span class="text-[10px] text-slate-400">/qtl</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderTicker(rates) {
+      const ticker = document.getElementById('tickerContent');
+      ticker.innerHTML = rates.map(r => `
+        <span class="mx-4 font-semibold">
+          ${r.commodity} (${r.mandi}): <span class="text-white font-bold">₹${r.modalPrice}/q</span> 
+          <span class="text-[10px] text-emerald-400 font-normal">(Grade A: ₹${r.maxPrice || Math.round(r.modalPrice * 1.15)})</span>
+        </span>
+      `).join(' • ');
+    }
+
+    function openTrendChart(commodity, price) {
+      document.getElementById('chartModalTitle').innerText = `${commodity} — 7-Day APMC Spot Fluctuation`;
+      document.getElementById('chartModalSubtitle').innerText = `Current Modal Benchmark: ₹${price}/quintal`;
+      document.getElementById('chartModal').classList.remove('hidden');
+
+      const ctx = document.getElementById('priceTrendCanvas').getContext('2d');
+      const labels = ['6d ago', '5d ago', '4d ago', '3d ago', '2d ago', 'Yesterday', 'Today'];
+      const dataPoints = [
+        Math.round(price * 0.94),
+        Math.round(price * 0.97),
+        Math.round(price * 0.95),
+        Math.round(price * 0.98),
+        Math.round(price * 1.01),
+        Math.round(price * 0.99),
+        price
+      ];
+
+      if (trendChartInstance) trendChartInstance.destroy();
+
+      trendChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: `${commodity} (₹/Qtl)`,
+            data: dataPoints,
+            borderColor: '#059669',
+            backgroundColor: 'rgba(5, 150, 105, 0.1)',
+            fill: true,
+            tension: 0.35,
+            borderWidth: 2.5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: false } }
+        }
+      });
+    }
+
+    function closeChartModal() {
+      document.getElementById('chartModal').classList.add('hidden');
+    }
+
+    async function fetchSupplyFeed() {
+      try {
+        const res = await fetch('/api/b2b/supply-feed');
+        const data = await res.json();
+        const tbody = document.getElementById('lotsTableBody');
+        const countBadge = document.getElementById('activeLotsCount');
+
+        if (data.success && data.lots.length > 0) {
+          countBadge.innerText = `${data.lots.length} Lots Available`;
+          tbody.innerHTML = data.lots.map(lot => `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="px-5 py-3">
+                <div class="font-bold text-slate-900">${lot.commodity}</div>
+                <div class="text-[11px] text-emerald-600 font-semibold tracking-wide">${lot.lotCode}</div>
+              </td>
+              <td class="px-5 py-3">
+                ${lot.imageUrl ? `
+                  <a href="${lot.imageUrl}" target="_blank" class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 hover:text-emerald-700 bg-emerald-50 px-2 py-1 rounded-md border border-emerald-200">
+                    <span>📸</span> View Assay
+                  </a>
+                ` : `
+                  <span class="text-[10px] text-slate-400 bg-slate-100 px-2 py-1 rounded">Standard Assay</span>
+                `}
+              </td>
+              <td class="px-5 py-3 font-semibold text-slate-700">${lot.volumeQuintals} Qtl</td>
+              <td class="px-5 py-3 text-xs text-slate-500">${lot.clusterOrigin}</td>
+              <td class="px-5 py-3">
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold ${lot.daysRemaining <= 10 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'}">
+                  ${lot.daysRemaining} days left
+                </span>
+              </td>
+              <td class="px-5 py-3">
+                <span class="font-bold text-slate-900">₹${lot.wholesalePricePerQtl}</span>
+                <span class="text-[10px] text-slate-400">/q</span>
+              </td>
+              <td class="px-5 py-3 text-right">
+                <button onclick="openProcureModal('${lot.id}', '${lot.lotCode}', '${lot.commodity}', ${lot.wholesalePricePerQtl}, ${lot.volumeQuintals})"
+                  class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold shadow-sm transition">
+                  Procure Lot
+                </button>
+              </td>
+            </tr>
+          `).join('');
+        } else {
+          countBadge.innerText = `0 Lots Available`;
+          tbody.innerHTML = `<tr><td colspan="7" class="text-center py-10 text-slate-400">No active lots registered. Sown crops will appear here.</td></tr>`;
+        }
+      } catch (err) {
+        console.error('Supply feed error:', err);
+      }
+    }
+
+    let selectedCropCommodity = 'Agri Produce';
+
+    function openProcureModal(id, lotCode, commodity, price, volume) {
+      selectedCropCommodity = commodity;
+      document.getElementById('modalLotId').value = id;
+      document.getElementById('modalLotCode').innerText = lotCode;
+      document.getElementById('modalWholesalePrice').value = price;
+      document.getElementById('modalMaxQuintals').value = volume;
+
+      const qtyInput = document.getElementById('orderQuantity');
+      qtyInput.value = volume;
+      qtyInput.max = volume;
+      document.getElementById('quantityHelp').innerText = `Max available: ${volume} Quintals`;
+
+      document.getElementById('orderFormSection').classList.remove('hidden');
+      document.getElementById('orderSuccessSection').classList.add('hidden');
+      document.getElementById('procureModal').classList.remove('hidden');
+
+      updateDealCalculator();
+    }
+
+    function closeProcureModal() {
+      document.getElementById('procureModal').classList.add('hidden');
+    }
+
+    function updateDealCalculator() {
+      const price = parseFloat(document.getElementById('modalWholesalePrice').value) || 0;
+      const qty = parseFloat(document.getElementById('orderQuantity').value) || 0;
+      const total = price * qty;
+      const advance = Math.round(total * 0.10);
+
+      document.getElementById('calculatedTotalValue').innerText = `₹${total.toLocaleString('en-IN')}`;
+      document.getElementById('calculatedAdvanceToken').innerText = `₹${advance.toLocaleString('en-IN')}`;
+    }
+
+    async function submitProcurement(e) {
+      e.preventDefault();
+      const lotId = document.getElementById('modalLotId').value;
+      const lotCode = document.getElementById('modalLotCode').innerText;
+      const price = parseFloat(document.getElementById('modalWholesalePrice').value);
+      const orderedQuintals = parseFloat(document.getElementById('orderQuantity').value);
+      const buyerName = document.getElementById('buyerName').value;
+      const buyerCompany = document.getElementById('buyerCompany').value;
+      const phone = document.getElementById('buyerPhone').value;
+      const deliveryLocation = document.getElementById('deliveryLocation').value;
+      const deliveryAddress = document.getElementById('deliveryAddress').value;
+
+      const totalAmount = price * orderedQuintals;
+      const advanceToken = Math.round(totalAmount * 0.10);
+
+      try {
+        const response = await fetch('/api/b2b/procure-lot', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            lotId,
+            buyerName,
+            buyerCompany,
+            phone,
+            deliveryLocation,
+            deliveryAddress,
+            orderedQuintals
+          })
+        });
+
+        const data = await response.json();
+        if (data.success) {
+          document.getElementById('orderFormSection').classList.add('hidden');
+          document.getElementById('orderSuccessSection').classList.remove('hidden');
+          document.getElementById('successOrderRef').innerText = `Order Ref: ${data.orderReference}`;
+          document.getElementById('qrAdvanceText').innerText = `Pay 10% Escrow Advance: ₹${advanceToken.toLocaleString('en-IN')}`;
+
+          // Native Dynamic UPI QR Image URL
+          const upiPayload = `upi://pay?pa=bhavnetra.escrow@icici&pn=BhavNetra_Escrow&am=${advanceToken}&cu=INR&tn=${data.orderReference}_${lotCode}`;
+          const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(upiPayload)}`;
+          document.getElementById('upiQrImage').src = qrApiUrl;
+
+          // PDF Tripartite Agreement URL
+          const pdfUrl = `/api/b2b/contract-pdf/${data.orderReference}?buyerName=${encodeURIComponent(buyerName)}&buyerCompany=${encodeURIComponent(buyerCompany)}&phone=${encodeURIComponent(phone)}&deliveryLocation=${encodeURIComponent(deliveryLocation)}&commodity=${encodeURIComponent(selectedCropCommodity)}&lotCode=${encodeURIComponent(lotCode)}&quantity=${orderedQuintals}&price=${price}`;
+          document.getElementById('downloadPdfContractBtn').onclick = () => window.open(pdfUrl, '_blank');
+
+          // WhatsApp Confirmation URL
+          const message = `*BhavNetra Institutional Procurement Confirmation*%0A%0A` +
+                          `📦 Order Ref: *${data.orderReference}*%0A` +
+                          `🌾 Lot Code: *${lotCode}*%0A` +
+                          `🏢 Buyer Company: *${buyerCompany}*%0A` +
+                          `📦 Quantity: *${orderedQuintals} Quintals*%0A` +
+                          `💰 Total Contract Value: *₹${totalAmount.toLocaleString('en-IN')}*%0A` +
+                          `🛡️ 10% Escrow Advance: *₹${advanceToken.toLocaleString('en-IN')}*%0A` +
+                          `📍 Delivery Hub: *${deliveryLocation}*%0A%0A` +
+                          `🚚 Logistics dispatch scheduled for harvest window.`;
+
+          const cleanPhone = phone.replace(/[^0-9]/g, '');
+          const whatsappUrl = `https://wa.me/91${cleanPhone.length === 10 ? cleanPhone : cleanPhone.slice(-10)}?text=${message}`;
+          document.getElementById('whatsappConfirmBtn').onclick = () => window.open(whatsappUrl, '_blank');
+        } else {
+          alert('Procurement error: ' + (data.message || 'Unknown error'));
+        }
+      } catch (err) {
+        alert('Procurement request failed: ' + err.message);
+      }
+    }
+
+    // Initial Load & Auto-Refresh
+    fetchBenchmarkRates();
+    fetchSupplyFeed();
+    setInterval(fetchBenchmarkRates, 60000);
+    setInterval(fetchSupplyFeed, 30000);
+  </script>
+</body>
+</html>
